@@ -47,6 +47,7 @@ string encode_bulk_string(const string &str) {
 }
 void handle_client(int client_fd) {
     char buffer[1024];
+    unordered_map<string, string> kv_store; // In-memory key-value store
     while (true) {
         int bytes_received = recv(client_fd, buffer, sizeof(buffer), 0);
         if (bytes_received <= 0) {
@@ -65,6 +66,20 @@ void handle_client(int client_fd) {
             response = "+PONG\r\n";
         } else if (command == "ECHO" && parsed_request.size() > 1) {
               response = encode_bulk_string(parsed_request[1]);
+        }
+        else if(command=="SET" && parsed_request.size()>2)
+        {
+            response = "+OK\r\n";
+            kv_store[parsed_request[1]] = parsed_request[2];
+        }
+        else if(command=="GET" && parsed_request.size()>1)
+        {
+            auto it = kv_store.find(parsed_request[1]);
+            if (it != kv_store.end()) {
+                response = encode_bulk_string(it->second);
+            } else {
+                response = "$-1\r\n";
+            }
         } else {
             response = "-ERR unknown command\r\n";
         }
