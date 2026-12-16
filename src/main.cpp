@@ -8,7 +8,43 @@
 #include <sys/socket.h>
 #include <arpa/inet.h>
 #include <netdb.h>
+#include<string>
+#include<algorithm>
+#include<cctype>
+#include <vector>
+using namespace std;
 
+vector<string>parse_resp_array(const string &resp) {
+    vector<string> result;
+    size_t pos = 0;
+    while (pos < resp.size()) {
+        if (resp[pos] == '*') {
+            size_t end_pos = resp.find("\r\n", pos);
+            if (end_pos == string::npos) break;
+            int array_size = stoi(resp.substr(pos + 1, end_pos - pos - 1));
+            pos = end_pos + 2;
+            for (int i = 0; i < array_size; ++i) {
+                if (resp[pos] != '$') break;
+                end_pos = resp.find("\r\n", pos);
+                if (end_pos == string::npos) break;
+                int bulk_size = stoi(resp.substr(pos + 1, end_pos - pos - 1));
+                pos = end_pos + 2;
+                result.push_back(resp.substr(pos, bulk_size));
+                pos += bulk_size + 2; // Skip the bulk data and the trailing \r\n
+            }
+        } else {
+            break;
+        }
+    }
+    return result;
+}
+string to_upper(string str) {
+    transform(str.begin(), str.end(), str.begin(), [](unsigned char c){ return toupper(c); });
+    return str;
+}
+string encode_bulk_string(const string &str) {
+    return "$" + to_string(str.size()) + "\r\n" + str + "\r\n";
+}
 void handle_client(int client_fd) {
     char buffer[1024];
     while (true) {
@@ -17,8 +53,22 @@ void handle_client(int client_fd) {
             std::cerr << "Client disconnected or error occurred\n";
             break;
         }
-        const char *response = "+PONG\r\n";
-        send(client_fd, response, strlen(response), 0);
+        string raw_request(buffer, bytes_received);
+        vector<string> parsed_request = parse_resp_array(raw_request);
+        if (parsed_request.empty()) {
+            std::cerr << "Failed to parse request\n";
+            break;
+        }
+        string command = to_upper(parsed_request[0]);
+        string response;
+        if (command == "PING") {
+            response = "+PONG\r\n";
+        } else if (command == "ECHO" && parsed_request.size() > 1) {
+              response = encode_bulk_string(parsed_request[1]);
+        } else {
+            response = "-ERR unknown command\r\n";
+        }
+        send(client_fd, response.c_str(), response.size(), 0);
     }
     close(client_fd);
 }
@@ -78,6 +128,7 @@ int main(int argc, char **argv) {
     std::thread client_thread(handle_client, client_fd);
     client_thread.detach();
   }
+
 
   return 0;
 }
