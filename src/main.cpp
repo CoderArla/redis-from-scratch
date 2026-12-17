@@ -119,6 +119,7 @@ void handle_client(int client_fd) {
             int stop=stoi(parsed_request[3]);
             int list_size=list_store[list_name].size();
             if(stop<0) stop=list_size+stop;
+            if(start<0) start=list_size+start;
             if(start<0) start=0;
             if(stop>=list_size) stop=list_size-1;
             if(start>stop || start>=list_size)
