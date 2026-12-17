@@ -105,7 +105,7 @@ void handle_client(int client_fd) {
         else if(command=="RPUSH" && parsed_request.size()>2)
         {
             int size=parsed_request.size()-2;
-            for(int i=2;i<size;i++)
+            for(int i=0;i<size;i++)
             {
                 list_store.push_back(parsed_request[i]);
             }
