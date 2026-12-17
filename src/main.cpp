@@ -104,8 +104,11 @@ void handle_client(int client_fd) {
         }
         else if(command=="RPUSH" && parsed_request.size()>2)
         {
-            string value=parsed_request[2];
-            list_store.push_back(value);
+            int size=parsed_request.size()-2;
+            for(int i=2;i<size;i++)
+            {
+                list_store.push_back(parsed_request[i]);
+            }
             response = encode_resp_integer(list_store.size());
         }
         else {
