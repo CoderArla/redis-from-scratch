@@ -18,7 +18,7 @@
 using namespace std;
 
 unordered_map<string, pair<string,chrono::steady_clock::time_point>> kv_store;
-vector<string> list_store; // In-memory list store
+unordered_map<string, vector<string>> list_store; // In-memory list store
 vector<string>parse_resp_array(const string &resp) {
     vector<string> result;
     size_t pos = 0;
@@ -104,18 +104,20 @@ void handle_client(int client_fd) {
         }
         else if(command=="RPUSH" && parsed_request.size()>2)
         {
-            int size=parsed_request.size()-2;
+            string list_name=parsed_request[1];
+            int size=parsed_request.size()-2;₹
             for(int i=0;i<size;i++)
             {
-                list_store.push_back(parsed_request[i+2]);
+                list_store[list_name].push_back(parsed_request[i+2]);
             }
-            response = encode_resp_integer(list_store.size());
+            response = encode_resp_integer(list_store[list_name].size());
         }
         else if(command=="LRANGE" && parsed_request.size()>3)
         {
+            string list_name=parsed_request[1];
             int start=stoi(parsed_request[2]);
             int stop=stoi(parsed_request[3]);
-            int list_size=list_store.size();
+            int list_size=list_store[list_name].size();
             if(stop<0) stop=list_size+stop;
             if(start<0) start=0;
             if(stop>=list_size) stop=list_size-1;
@@ -128,7 +130,7 @@ void handle_client(int client_fd) {
                 response="*"+to_string(stop-start+1)+"\r\n";
                 for(int i=start;i<=stop;i++)
                 {
-                    response+=encode_bulk_string(list_store[i]);
+                    response+=encode_bulk_string(list_store[list_name][i]);
                 }
             }
         }
