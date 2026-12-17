@@ -111,6 +111,27 @@ void handle_client(int client_fd) {
             }
             response = encode_resp_integer(list_store.size());
         }
+        else if(command=="LRANGE" && parsed_request.size()>3)
+        {
+            int start=stoi(parsed_request[2]);
+            int stop=stoi(parsed_request[3]);
+            int list_size=list_store.size();
+            if(stop<0) stop=list_size+stop;
+            if(start<0) start=0;
+            if(stop>=list_size) stop=list_size-1;
+            if(start>stop || start>=list_size)
+            {
+                response="*0\r\n";
+            }
+            else
+            {
+                response="*"+to_string(stop-start+1)+"\r\n";
+                for(int i=start;i<=stop;i++)
+                {
+                    response+=encode_bulk_string(list_store[i]);
+                }
+            }
+        }
         else {
             response = "-ERR unknown command\r\n";
         }
