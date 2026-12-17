@@ -17,7 +17,8 @@
 #include <utility>
 using namespace std;
 
-unordered_map<string, pair<string,chrono::steady_clock::time_point>> kv_store; // In-memory key-value store
+unordered_map<string, pair<string,chrono::steady_clock::time_point>> kv_store;
+vector<string> list_store; // In-memory list store
 vector<string>parse_resp_array(const string &resp) {
     vector<string> result;
     size_t pos = 0;
@@ -48,6 +49,9 @@ string to_upper(string str) {
 }
 string encode_bulk_string(const string &str) {
     return "$" + to_string(str.size()) + "\r\n" + str + "\r\n";
+}
+string encode_resp_integer(int value) {
+    return ":" + to_string(value) + "\r\n";
 }
 void handle_client(int client_fd) {
     char buffer[1024];
@@ -97,7 +101,14 @@ void handle_client(int client_fd) {
             } else {
                 response = "$-1\r\n";
             }
-        } else {
+        }
+        else if(command=="RPUSH" && parsed_request.size()>2)
+        {
+            string value=parsed_request[2];
+            list_store.push_back(value);
+            response = encode_resp_integer(list_store.size());
+        }
+        else {
             response = "-ERR unknown command\r\n";
         }
         send(client_fd, response.c_str(), response.size(), 0);
