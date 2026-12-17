@@ -107,7 +107,7 @@ void handle_client(int client_fd) {
             int size=parsed_request.size()-2;
             for(int i=0;i<size;i++)
             {
-                list_store.push_back(parsed_request[i]);
+                list_store.push_back(parsed_request[i+2]);
             }
             response = encode_resp_integer(list_store.size());
         }
